@@ -3,8 +3,6 @@ export const Config = {
     DATA_PATH: 'assets/data/all_questions.csv',
     MANIFEST_PATH: 'assets/data/manifest.json',
     SFX_PATH: 'assets/sfx/',
-    MAX_COMP_QUESTIONS: 40,
-    MAX_TOPIC_QUESTIONS: 50,
     WEIGHT_DEFAULT: 10,
     WEIGHT_UNATTEMPTED: 100,
     WEIGHT_EASY: 1,
@@ -46,6 +44,7 @@ export const State = {
     answers: [],
     currentSelection: new Set(),
     isComprehensive: false,
+    quizCount: 40,
     audioEnabled: false,
     leftHanded: false,
     audio: {

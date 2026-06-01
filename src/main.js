@@ -187,6 +187,18 @@ function initEvents() {
         const header = e.target.closest('.list-section-header');
         if (header) header.parentElement.classList.toggle('active');
 
+        const countOpt = e.target.closest('.count-opt');
+        if (countOpt) {
+            State.quizCount = parseInt(countOpt.dataset.count);
+            Storage.set(Storage.KEYS.QUIZ_COUNT, State.quizCount);
+            // 同步更新設定選單中的選中狀態
+            document.querySelectorAll('#count-grid .theme-option').forEach(o => {
+                o.classList.toggle('active', parseInt(o.dataset.count) === State.quizCount);
+            });
+            UI.renderQuizList();
+            return;
+        }
+
         const card = e.target.closest('.quiz-card');
         if (!card) return;
 
@@ -318,7 +330,7 @@ function executeStartQuiz() {
     if (challenge) {
         State.isComprehensive = true;
         if (challenge.dataset.type === 'comp') {
-            State.activeQuestions = Utils.weightedShuffle(State.globalQuestions, stats).slice(0, Config.MAX_COMP_QUESTIONS);
+            State.activeQuestions = Utils.weightedShuffle(State.globalQuestions, stats).slice(0, State.quizCount);
         } else {
             const filtered = State.globalQuestions.filter(q => Storage.get(Storage.KEYS.WRONG, []).includes(q.id));
             State.activeQuestions = Utils.shuffle(filtered);
@@ -327,8 +339,8 @@ function executeStartQuiz() {
         State.isComprehensive = checked.length > 1;
         const filtered = State.globalQuestions.filter(q => checked.includes(q.topic));
         State.activeQuestions = Utils.weightedShuffle(filtered, stats);
-        if (State.isComprehensive && State.activeQuestions.length > Config.MAX_TOPIC_QUESTIONS) {
-            State.activeQuestions = State.activeQuestions.slice(0, Config.MAX_TOPIC_QUESTIONS);
+        if (State.activeQuestions.length > State.quizCount) {
+            State.activeQuestions = State.activeQuestions.slice(0, State.quizCount);
         }
     }
 
@@ -487,14 +499,14 @@ function initSettings() {
     const descEl = document.getElementById('theme-description');
     if (descEl) descEl.textContent = themeDescriptions[theme] || '';
 
-    document.querySelectorAll('.theme-option').forEach(el => {
+    document.querySelectorAll('#theme-grid .theme-option').forEach(el => {
         el.classList.toggle('active', el.dataset.theme === theme);
         el.onclick = () => {
             const selectedTheme = el.dataset.theme;
             document.documentElement.setAttribute('data-theme', selectedTheme);
             Storage.set(Storage.KEYS.THEME, selectedTheme);
             if (descEl) descEl.textContent = themeDescriptions[selectedTheme] || '';
-            document.querySelectorAll('.theme-option').forEach(o => o.classList.toggle('active', o === el));
+            document.querySelectorAll('#theme-grid .theme-option').forEach(o => o.classList.toggle('active', o === el));
         };
     });
 
@@ -515,6 +527,18 @@ function initSettings() {
         document.documentElement.setAttribute('data-lefthand', State.leftHanded);
         document.getElementById('lefthand-status').textContent = State.leftHanded ? '已開啟' : '已關閉';
     };
+
+    // 測題題數設定
+    State.quizCount = Storage.get(Storage.KEYS.QUIZ_COUNT, 40);
+    document.querySelectorAll('#count-grid .theme-option').forEach(el => {
+        el.classList.toggle('active', parseInt(el.dataset.count) === State.quizCount);
+        el.onclick = () => {
+            State.quizCount = parseInt(el.dataset.count);
+            Storage.set(Storage.KEYS.QUIZ_COUNT, State.quizCount);
+            document.querySelectorAll('#count-grid .theme-option').forEach(o => o.classList.toggle('active', o === el));
+            UI.renderQuizList(); // 重新渲染列表以更新 "隨機 X 題" 文字
+        };
+    });
 
     document.getElementById('settings-btn').onclick = () => document.getElementById('top-bar').classList.toggle('settings-open');
     document.getElementById('settings-back-btn').onclick = () => document.getElementById('top-bar').classList.remove('settings-open');
